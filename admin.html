@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ball Puzzle - Admin Console</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background-color: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        button {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background-color 0.3s;
+        }
+        .generate-btn {
+            background-color: #4CAF50;
+            color: white;
+        }
+        .generate-btn:hover {
+            background-color: #45a049;
+        }
+        .check-btn {
+            background-color: #2196F3;
+            color: white;
+        }
+        .check-btn:hover {
+            background-color: #1976D2;
+        }
+        .clear-btn {
+            background-color: #f44336;
+            color: white;
+        }
+        .clear-btn:hover {
+            background-color: #d32f2f;
+        }
+        .game-btn {
+            background-color: #FF9800;
+            color: white;
+        }
+        .game-btn:hover {
+            background-color: #F57C00;
+        }
+        input[type="number"] {
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+            width: 100px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 12px;
+            text-align: left;
+        }
+        th {
+            background-color: #f2f2f2;
+            font-weight: bold;
+        }
+        tr:nth-child(even) {
+            background-color: #f9f9f9;
+        }
+        .solvable-y {
+            color: green;
+            font-weight: bold;
+        }
+        .solvable-n {
+            color: red;
+            font-weight: bold;
+        }
+        .loading {
+            color: #666;
+            font-style: italic;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Ball Puzzle - Admin Console</h1>
+        
+        <div class="controls">
+            <input type="number" id="combinationCount" placeholder="Number" value="10" min="1" max="100">
+            <button class="generate-btn" onclick="generateCombinations()">Generate</button>
+            <button class="check-btn" onclick="checkCombinations()">Check</button>
+            <button class="clear-btn" onclick="clearCombinations()">Clear</button>
+            <button class="game-btn" onclick="goToGame()">Go to Game</button>
+        </div>
+
+        <table id="combinationsTable">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Combination</th>
+                    <th>Solvable</th>
+                </tr>
+            </thead>
+            <tbody id="combinationsBody">
+            </tbody>
+        </table>
+    </div>
+
+    <script src="solver.js"></script>
+    <script>
+        let combinations = [];
+        let nextId = 1;
+
+        // Load combinations from localStorage on page load
+        window.onload = function() {
+            loadCombinations();
+        };
+
+        function loadCombinations() {
+            const saved = localStorage.getItem('ballPuzzleCombinations');
+            if (saved) {
+                combinations = JSON.parse(saved);
+                nextId = combinations.length > 0 ? Math.max(...combinations.map(c => c.id)) + 1 : 1;
+                updateTable();
+            }
+        }
+
+        function saveCombinations() {
+            localStorage.setItem('ballPuzzleCombinations', JSON.stringify(combinations));
+        }
+
+        function updateTable() {
+            const tbody = document.getElementById('combinationsBody');
+            tbody.innerHTML = '';
+            
+            combinations.forEach(combo => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${combo.id}</td>
+                    <td>${combo.combination}</td>
+                    <td class="${combo.solvable === 'Y' ? 'solvable-y' : combo.solvable === 'N' ? 'solvable-n' : ''}">${combo.solvable || 'Unchecked'}</td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        function generateCombinations() {
+            const count = parseInt(document.getElementById('combinationCount').value);
+            if (isNaN(count) || count < 1) {
+                alert('Please enter a valid number');
+                return;
+            }
+
+            for (let i = 0; i < count; i++) {
+                const combination = generateRandomCombination();
+                combinations.push({
+                    id: nextId++,
+                    combination: combination,
+                    solvable: null
+                });
+            }
+            
+            saveCombinations();
+            updateTable();
+        }
+
+        function generateRandomCombination() {
+            const colors = ['w', 'r', 'b', 'g', 'o', 'k', 'p']; // white, red, blue, green, orange, black, purple
+            const colorCounts = {w: 0, r: 0, b: 0, g: 0, o: 0, k: 0, p: 0};
+            const tubes = [];
+            
+            // Generate 7 tubes with 4 balls each
+            for (let tube = 0; tube < 7; tube++) {
+                let tubeStr = '';
+                for (let ball = 0; ball < 4; ball++) {
+                    // Find available colors (less than 4 balls)
+                    const availableColors = colors.filter(color => colorCounts[color] < 4);
+                    if (availableColors.length === 0) break;
+                    
+                    const randomColor = availableColors[Math.floor(Math.random() * availableColors.length)];
+                    tubeStr += randomColor;
+                    colorCounts[randomColor]++;
+                }
+                tubes.push(tubeStr);
+            }
+            
+            return tubes.join(' | ');
+        }
+
+        function checkCombinations() {
+            const uncheckedCombinations = combinations.filter(c => c.solvable === null);
+            if (uncheckedCombinations.length === 0) {
+                alert('No unchecked combinations found');
+                return;
+            }
+
+            // Show progress
+            const progressDiv = document.createElement('div');
+            progressDiv.className = 'loading';
+            progressDiv.textContent = `Checking ${uncheckedCombinations.length} combinations...`;
+            document.querySelector('.controls').appendChild(progressDiv);
+
+            // Use sophisticated solver
+            const solver = new BallPuzzleSolver();
+            
+            uncheckedCombinations.forEach((combo, index) => {
+                // Update progress
+                progressDiv.textContent = `Checking combination ${index + 1}/${uncheckedCombinations.length}...`;
+                
+                // Check solvability using the solver
+                const isSolvable = solver.checkSolvability(combo.combination);
+                combo.solvable = isSolvable ? 'Y' : 'N';
+            });
+            
+            // Remove progress indicator
+            progressDiv.remove();
+            
+            saveCombinations();
+            updateTable();
+        }
+
+        function clearCombinations() {
+            if (confirm('Are you sure you want to clear all combinations?')) {
+                combinations = [];
+                nextId = 1;
+                saveCombinations();
+                updateTable();
+            }
+        }
+
+        function goToGame() {
+            window.location.href = 'index.html';
+        }
+    </script>
+</body>
+</html>

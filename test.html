@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Solver Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background-color: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .test-case {
+            margin: 20px 0;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        .result {
+            font-weight: bold;
+            margin-top: 10px;
+        }
+        .pass {
+            color: green;
+        }
+        .fail {
+            color: red;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Solver Test</h1>
+        <div id="results"></div>
+    </div>
+
+    <script src="solver.js"></script>
+    <script>
+        const solver = new BallPuzzleSolver();
+        const resultsDiv = document.getElementById('results');
+
+        // Test cases
+        const testCases = [
+            {
+                name: "Simple Solvable",
+                combination: "wwww | rrrr | bbbb | gggg | oooo | kkkk | pppp",
+                expected: true
+            },
+            {
+                name: "Mixed Solvable",
+                combination: "wrbg | wrbg | wrbg | wrbg | oooo | kkkk | pppp",
+                expected: true
+            },
+            {
+                name: "Unbalanced Colors",
+                combination: "wwww | rrrr | bbbb | gggg | oooo | kkkk | kkkk",
+                expected: false
+            },
+            {
+                name: "Complex Solvable",
+                combination: "wrbg | wrbg | wrbg | wrbg | oooo | kkkk | pppp",
+                expected: true
+            }
+        ];
+
+        let passed = 0;
+        let total = testCases.length;
+
+        testCases.forEach(testCase => {
+            const testDiv = document.createElement('div');
+            testDiv.className = 'test-case';
+            
+            const startTime = performance.now();
+            const result = solver.checkSolvability(testCase.combination);
+            const endTime = performance.now();
+            
+            const passed = result === testCase.expected;
+            if (passed) {
+                passed++;
+            }
+            
+            testDiv.innerHTML = `
+                <h3>${testCase.name}</h3>
+                <p><strong>Combination:</strong> ${testCase.combination}</p>
+                <p><strong>Expected:</strong> ${testCase.expected}</p>
+                <p><strong>Result:</strong> ${result}</p>
+                <p><strong>Time:</strong> ${(endTime - startTime).toFixed(2)}ms</p>
+                <div class="result ${passed ? 'pass' : 'fail'}">
+                    ${passed ? 'PASS' : 'FAIL'}
+                </div>
+            `;
+            
+            resultsDiv.appendChild(testDiv);
+        });
+
+        const summaryDiv = document.createElement('div');
+        summaryDiv.className = 'test-case';
+        summaryDiv.innerHTML = `
+            <h2>Summary</h2>
+            <p>Tests passed: ${passed}/${total}</p>
+        `;
+        resultsDiv.appendChild(summaryDiv);
+    </script>
+</body>
+</html>
